@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hanzi Swap</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<meta name="theme-color" content="#d64541">
+<style>
+  html, body { margin: 0; height: 100%; background: Canvas; color: CanvasText; color-scheme: light dark; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #missing { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: Canvas; }
+  #missing[hidden] { display: none; }
+  #missing div { max-width: 520px; padding: 24px; }
+  h1 { font-size: 22px; }
+  code { background: rgba(128,128,128,.15); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<!-- The study app lives in the Hanzi Swap browser extension (your words and progress stay
+     in your browser). This page only gives it a window, a taskbar icon and a badge. -->
+<iframe id="app" allow="autoplay" title="Hanzi Swap"></iframe>
+<div id="missing" hidden>
+  <div>
+    <h1>Hanzi Swap extension not found</h1>
+    <p>This window shows the study app from the Hanzi Swap extension. Install or reload the extension in <strong>this</strong> browser, then reload this window (Ctrl+R).</p>
+    <ol>
+      <li>Open <code>chrome://extensions</code> (Chrome) or <code>edge://extensions</code> (Edge).</li>
+      <li>Switch on Developer mode, click <strong>Load unpacked</strong>, and pick the <code>hanzi-swap</code> folder.</li>
+    </ol>
+  </div>
+</div>
+<script>
+  const EXT = 'chrome-extension://hopdcjcmdpgpklpaelnpmailogomodjd';
+  const frame = document.getElementById('app');
+  const tab = ['today', 'words', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+  frame.src = EXT + '/options.html?embedded=1#' + tab;
+  let heard = false;
+
+  // The study app reports what is left today; the installed app shows it on the taskbar icon.
+  addEventListener('message', (e) => {
+    if (e.origin !== EXT || !e.data || e.data.type !== 'hanzi-swap-badge') return;
+    heard = true;
+    document.getElementById('missing').hidden = true;
+    const n = Number(e.data.count) || 0;
+    document.title = n ? `(${n}) Hanzi Swap` : 'Hanzi Swap';
+    if ('setAppBadge' in navigator) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  });
+  setTimeout(() => { if (!heard) document.getElementById('missing').hidden = false; }, 5000);
+
+  // Keyboard shortcuts go to the study app without clicking it first.
+  frame.addEventListener('load', () => frame.focus());
+  addEventListener('focus', () => frame.focus());
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
